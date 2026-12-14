@@ -55,10 +55,21 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold tracking-wide truncate">FIRSTLY ACTION INFORMATION</h1>
-          <!-- <p class="text-[11px] text-slate-300 truncate">แบบฟอร์มบันทึกข้อมูลเบื้องต้นสำหรับ Maker (ส่งแผนก QA)</p> -->
         </div>
       </div>
 
+      <!-- สถานะ Auto Save + ปุ่มล้างแบบร่าง -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-emerald-300 font-medium">
+          <i data-lucide="cloud-check" class="w-3.5 h-3.5"></i>
+          <span id="autoSaveText">บันทึกอัตโนมัติพร้อมใช้งาน</span>
+        </span>
+        <button type="button" onclick="clearDraftConfirm()" title="ล้างข้อมูลที่ค้างไว้เพื่อเริ่มใหม่"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-900/70 border border-slate-700 text-[11px] text-slate-200 hover:text-white transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+          <span class="hidden sm:inline">ล้างฟอร์ม</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -85,13 +96,13 @@
 
   <!-- Main Form -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-6 py-5 pb-24">
-    <form id="qaActionForm" onsubmit="handleFormSubmit(event)" novalidate class="space-y-6">
+    <form id="qaActionForm" onsubmit="handleFormSubmit(event)" onkeydown="preventFormEnterSubmit(event)" novalidate class="space-y-6">
 
       <!-- Notice Banner -->
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-amber-900">
         <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
         <p class="text-xs leading-relaxed">
-          <strong>หมายเหตุ:</strong> หลังจากได้รับเอกสารจากทาง QA ต้องใส่รายละเอียดให้ครบแล้วส่งกลับทางแผนก QA <strong>ภายในวันที่แจ้งปัญหา</strong>
+          <strong>หมายเหตุ:</strong> หลังจากได้รับเอกสารจากทาง QA ต้องใส่รายละเอียดให้ครบแล้วส่งกลับทางแผนก QA <strong>ภายในวันที่แจ้งปัญหา</strong> (ระบบจะบันทึกข้อมูลที่พิมพ์ค้างไว้ให้อัตโนมัติหากเผลอปิดหน้าจอ)
         </p>
       </div>
 
@@ -128,53 +139,58 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label for="partNo" class="block text-xs font-semibold text-slate-700 mb-1">Part No</label>
-              <input type="text" id="partNo" name="partNo" placeholder="ระบุ Part No"
+              <label for="partNo" class="block text-xs font-semibold text-slate-700 mb-1">Part No <span class="text-rose-500">*</span></label>
+              <input type="text" id="partNo" name="partNo" placeholder="ระบุ Part No" oninput="scheduleAutoSave()"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
             </div>
             <div>
-              <label for="partName" class="block text-xs font-semibold text-slate-700 mb-1">Part Name</label>
-              <input type="text" id="partName" name="partName" placeholder="ระบุชื่อชิ้นงาน"
+              <label for="partName" class="block text-xs font-semibold text-slate-700 mb-1">Part Name <span class="text-rose-500">*</span></label>
+              <input type="text" id="partName" name="partName" placeholder="ระบุชื่อชิ้นงาน" oninput="scheduleAutoSave()"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
             </div>
             <div>
-              <label for="model" class="block text-xs font-semibold text-slate-700 mb-1">Model</label>
-              <input type="text" id="model" name="model" placeholder="ระบุรุ่นงาน"
+              <label for="model" class="block text-xs font-semibold text-slate-700 mb-1">Model <span class="text-rose-500">*</span></label>
+              <input type="text" id="model" name="model" placeholder="ระบุรุ่นงาน" oninput="scheduleAutoSave()"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label for="issueDate" class="block text-xs font-semibold text-slate-700 mb-1">วันที่เกิดปัญหา</label>
+              <label for="issueDate" class="block text-xs font-semibold text-slate-700 mb-1">วันที่เกิดปัญหา <span class="text-rose-500">*</span></label>
               <div class="relative flex items-center">
                 <input type="text" id="issueDate" name="issueDate" inputmode="numeric" maxlength="10"
-                  placeholder="14/12/2026" oninput="formatIssueDateInput(this)"
+                  placeholder="14/12/2026" oninput="formatIssueDateInput(this); scheduleAutoSave();"
                   class="w-full rounded-xl border border-slate-300 pl-3 pr-10 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-700" />
                 <button type="button" onclick="openIssueDatePicker()" title="เลือกวันที่จากปฏิทิน"
                   class="absolute right-2.5 text-slate-500 hover:text-brand-700 p-1 cursor-pointer">
                   <i data-lucide="calendar" class="w-4 h-4"></i>
                 </button>
-                <input type="date" id="issueDatePicker" class="sr-only" tabindex="-1" onchange="syncIssueDateFromPicker(this)" />
+                <input type="date" id="issueDatePicker" class="sr-only" tabindex="-1" onchange="syncIssueDateFromPicker(this); scheduleAutoSave();" />
               </div>
             </div>
             <div>
-              <label for="customer" class="block text-xs font-semibold text-slate-700 mb-1">Customer</label>
-              <input type="text" id="customer" name="customer" placeholder="ระบุชื่อลูกค้า เช่น Honda, T.RAD"
+              <label for="makerName" class="block text-xs font-semibold text-slate-700 mb-1">Maker (ผู้ฉีดงาน) <span class="text-rose-500">*</span></label>
+              <input type="text" id="makerName" name="makerName" placeholder="ระบุชื่อ Maker ที่ฉีดงาน" oninput="scheduleAutoSave()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
+            </div>
+            <div>
+              <label for="customer" class="block text-xs font-semibold text-slate-700 mb-1">Customer <span class="text-rose-500">*</span></label>
+              <input type="text" id="customer" name="customer" placeholder="ระบุชื่อลูกค้า เช่น Honda, T.RAD" oninput="scheduleAutoSave()"
                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700" />
             </div>
           </div>
 
           <div>
-            <label for="problemDetail" class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดของปัญหา</label>
-            <textarea id="problemDetail" name="problemDetail" rows="3" placeholder="อธิบายลักษณะอาการหรือจุดที่พบปัญหา..."
+            <label for="problemDetail" class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดของปัญหา <span class="text-rose-500">*</span></label>
+            <textarea id="problemDetail" name="problemDetail" rows="3" placeholder="อธิบายลักษณะอาการหรือจุดที่พบปัญหา..." oninput="scheduleAutoSave()"
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700"></textarea>
           </div>
 
           <!-- รูปภาพปัญหา -->
           <div class="border border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/60">
             <div class="flex items-center justify-between gap-2 mb-2">
-              <label class="text-xs font-bold text-slate-700">1. รูปภาพปัญหา</label>
+              <label class="text-xs font-bold text-slate-700">1. รูปภาพปัญหา <span class="text-rose-500">*</span></label>
               <label for="problemPhoto"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-medium cursor-pointer transition">
                 <i data-lucide="camera" class="w-3.5 h-3.5"></i>
@@ -197,7 +213,7 @@
           <div class="pt-2 flex justify-end">
             <button type="button" onclick="goToStep(2)"
               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
-              <span>ถัดไป: ผลการตรวจสอบ Stock</span>
+              <span>ถัดไป</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -232,7 +248,7 @@
           </div>
 
           <div class="flex items-center justify-between">
-            <p class="text-xs text-slate-500">สามารถเพิ่มหรือลบรายการ Process ได้ตามจำนวนจริง</p>
+            <p class="text-xs text-slate-500">สามารถเพิ่มหรือลบรายการ Process ได้ตามจำนวนจริง (ต้องกรอกให้ครบ)</p>
             <button type="button" onclick="addProcessRow()"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-700 text-brand-900 hover:text-white border border-brand-700/30 text-xs font-semibold transition cursor-pointer">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -251,7 +267,7 @@
             </button>
             <button type="button" onclick="goToStep(3)"
               class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
-              <span>ถัดไป: การยืนยัน & การแก้ไข</span>
+              <span>ถัดไป</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -271,7 +287,7 @@
         <div class="p-5 space-y-5">
           <div>
             <label for="verificationDetail" class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดการตรวจสอบ / การยืนยันปัญหา</label>
-            <textarea id="verificationDetail" name="verificationDetail" rows="3"
+            <textarea id="verificationDetail" name="verificationDetail" rows="3" oninput="scheduleAutoSave()"
               placeholder="ระบุผลการตรวจสอบหน้างาน สาเหตุเบื้องต้น และแนวทางการคัดแยก..."
               class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700"></textarea>
           </div>
@@ -438,6 +454,258 @@
     // ตั้งค่า URL ของ Google Apps Script Web App
     // =========================================================================
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyht7p1p7ZzRirxz-15dkzvOILycWX--LOU5y34MsszQA7pnrWSrNIpvrlJIAz_Gmdn/exec';
+    const DRAFT_STORAGE_KEY = 'qa_firstly_action_draft_v1';
+
+    let currentStep = 1;
+    let isSubmitting = false;
+    let autoSaveTimer = null;
+
+    // ป้องกันการกดปุ่ม Enter เพื่อ Submit ฟอร์มโดยไม่ตั้งใจ (ยกเว้นใน textarea เพื่อขึ้นบรรทัดใหม่)
+    function preventFormEnterSubmit(e) {
+      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // ระบบ Auto Save (บันทึกร่างอัตโนมัติลงเบราว์เซอร์ & กู้คืนเมื่อเปิดใหม่)
+    // =========================================================================
+    function updateAutoSaveStatus(text, isWarning = false) {
+      const textEl = document.getElementById('autoSaveText');
+      const badgeEl = document.getElementById('autoSaveBadge');
+      if (textEl) textEl.textContent = text;
+      if (badgeEl) {
+        badgeEl.classList.toggle('text-amber-300', isWarning);
+        badgeEl.classList.toggle('text-emerald-300', !isWarning);
+      }
+    }
+
+    function scheduleAutoSave() {
+      if (isSubmitting) return;
+      updateAutoSaveStatus('กำลังบันทึก...');
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        saveDraftNow();
+      }, 400);
+    }
+
+    function saveDraftNow() {
+      if (isSubmitting) return;
+      try {
+        const processes = [];
+        document.querySelectorAll('#processRowsContainer .process-row').forEach((row, idx) => {
+          processes.push({
+            name: row.querySelector('.proc-name')?.value ?? `Process ${idx + 1}`,
+            total: row.querySelector('.proc-total')?.value ?? '',
+            ok: row.querySelector('.proc-ok')?.value ?? '',
+            ng: row.querySelector('.proc-ng')?.value ?? ''
+          });
+        });
+
+        const correctiveActions = [];
+        document.querySelectorAll('#actionRowsContainer .action-row').forEach((row) => {
+          correctiveActions.push({
+            topic: row.querySelector('.act-topic')?.value ?? '',
+            action: row.querySelector('.act-detail')?.value ?? '',
+            responsible: row.querySelector('.act-resp')?.value ?? '',
+            date: row.querySelector('.act-date')?.value ?? ''
+          });
+        });
+
+        const draft = {
+          savedAt: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          currentStep: currentStep,
+          partNo: document.getElementById('partNo')?.value ?? '',
+          partName: document.getElementById('partName')?.value ?? '',
+          model: document.getElementById('model')?.value ?? '',
+          issueDate: document.getElementById('issueDate')?.value ?? '',
+          makerName: document.getElementById('makerName')?.value ?? '',
+          customer: document.getElementById('customer')?.value ?? '',
+          problemDetail: document.getElementById('problemDetail')?.value ?? '',
+          verificationDetail: document.getElementById('verificationDetail')?.value ?? '',
+          processes: processes,
+          correctiveActions: correctiveActions,
+          images: {
+            problemPhoto: {
+              src: getImgSrcById('previewImg_problemPhoto'),
+              fileName: document.getElementById('fileName_problemPhoto')?.textContent ?? 'ยังไม่ได้เลือกรูปภาพ'
+            },
+            verifyPhoto: {
+              src: getImgSrcById('previewImg_verifyPhoto'),
+              fileName: document.getElementById('fileName_verifyPhoto')?.textContent ?? 'ยังไม่ได้เลือกรูปภาพ'
+            },
+            idPartPhoto: {
+              src: getImgSrcById('previewImg_idPartPhoto'),
+              fileName: document.getElementById('fileName_idPartPhoto')?.textContent ?? 'ยังไม่ได้เลือกรูปภาพ'
+            },
+            idTagPhoto: {
+              src: getImgSrcById('previewImg_idTagPhoto'),
+              fileName: document.getElementById('fileName_idTagPhoto')?.textContent ?? 'ยังไม่ได้เลือกรูปภาพ'
+            }
+          }
+        };
+
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+        updateAutoSaveStatus(`บันทึกอัตโนมัติ ${draft.savedAt}`);
+      } catch (err) {
+        // กรณีรูปภาพใหญ่เกินพื้นที่ localStorage ให้บันทึกเฉพาะข้อความและรูปที่พอเก็บได้
+        try {
+          const fallbackDraft = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '{}');
+          fallbackDraft.partNo = document.getElementById('partNo')?.value ?? '';
+          fallbackDraft.partName = document.getElementById('partName')?.value ?? '';
+          fallbackDraft.model = document.getElementById('model')?.value ?? '';
+          fallbackDraft.issueDate = document.getElementById('issueDate')?.value ?? '';
+          fallbackDraft.makerName = document.getElementById('makerName')?.value ?? '';
+          fallbackDraft.customer = document.getElementById('customer')?.value ?? '';
+          fallbackDraft.problemDetail = document.getElementById('problemDetail')?.value ?? '';
+          fallbackDraft.verificationDetail = document.getElementById('verificationDetail')?.value ?? '';
+          fallbackDraft.images = {};
+          localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(fallbackDraft));
+          updateAutoSaveStatus('บันทึกข้อความอัตโนมัติแล้ว', true);
+        } catch (e2) {
+          updateAutoSaveStatus('พื้นที่เก็บข้อมูลเต็ม', true);
+        }
+      }
+    }
+
+    function restoreDraftIfExists() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return false;
+        const draft = JSON.parse(raw);
+        if (!draft || typeof draft !== 'object') return false;
+
+        const hasAnyContent =
+          (draft.partNo && draft.partNo.trim() !== '') ||
+          (draft.partName && draft.partName.trim() !== '') ||
+          (draft.model && draft.model.trim() !== '') ||
+          (draft.makerName && draft.makerName.trim() !== '') ||
+          (draft.customer && draft.customer.trim() !== '') ||
+          (draft.problemDetail && draft.problemDetail.trim() !== '') ||
+          (draft.verificationDetail && draft.verificationDetail.trim() !== '') ||
+          (draft.images && Object.values(draft.images).some((im) => im && im.src));
+
+        if (!hasAnyContent) return false;
+
+        if (draft.partNo) document.getElementById('partNo').value = draft.partNo;
+        if (draft.partName) document.getElementById('partName').value = draft.partName;
+        if (draft.model) document.getElementById('model').value = draft.model;
+        if (draft.issueDate) document.getElementById('issueDate').value = draft.issueDate;
+        if (draft.makerName) document.getElementById('makerName').value = draft.makerName;
+        if (draft.customer) document.getElementById('customer').value = draft.customer;
+        if (draft.problemDetail) document.getElementById('problemDetail').value = draft.problemDetail;
+        if (draft.verificationDetail) document.getElementById('verificationDetail').value = draft.verificationDetail;
+
+        if (Array.isArray(draft.processes) && draft.processes.length > 0) {
+          const procContainer = document.getElementById('processRowsContainer');
+          procContainer.innerHTML = '';
+          draft.processes.forEach((p) => {
+            addProcessRow(p.name || '', p.total ?? '', p.ok ?? '', p.ng ?? '', true);
+          });
+        }
+
+        if (Array.isArray(draft.correctiveActions) && draft.correctiveActions.length > 0) {
+          const actContainer = document.getElementById('actionRowsContainer');
+          actContainer.innerHTML = '';
+          draft.correctiveActions.forEach((a) => {
+            addActionRow(a.topic || '', a.action || '', a.responsible || '', '', a.date || '', true);
+          });
+        }
+
+        if (draft.images) {
+          const imgMap = [
+            ['problemPhoto', 'previewImg_problemPhoto', 'fileName_problemPhoto'],
+            ['verifyPhoto', 'previewImg_verifyPhoto', 'fileName_verifyPhoto'],
+            ['idPartPhoto', 'previewImg_idPartPhoto', 'fileName_idPartPhoto'],
+            ['idTagPhoto', 'previewImg_idTagPhoto', 'fileName_idTagPhoto']
+          ];
+          imgMap.forEach(([key, prevId, nameId]) => {
+            const item = draft.images[key];
+            if (item && item.src && item.src.startsWith('data:image')) {
+              const prevEl = document.getElementById(prevId);
+              const nameEl = document.getElementById(nameId);
+              if (prevEl) {
+                prevEl.src = item.src;
+                prevEl.classList.remove('hidden');
+              }
+              if (nameEl && item.fileName) {
+                nameEl.textContent = item.fileName;
+              }
+            }
+          });
+        }
+
+        if (draft.currentStep && [1, 2, 3].includes(draft.currentStep)) {
+          setActiveStepVisual(draft.currentStep);
+        }
+
+        updateAutoSaveStatus(`กู้คืนข้อมูลล่าสุด (${draft.savedAt || 'อัตโนมัติ'})`);
+        showToast('กู้คืนข้อมูลที่พิมพ์ค้างไว้ให้อัตโนมัติแล้ว');
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function clearDraftStorage() {
+      clearTimeout(autoSaveTimer);
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    }
+
+    function clearDraftConfirm() {
+      if (confirm('ต้องการล้างข้อมูลที่กรอกค้างไว้ทั้งหมดและเริ่มกรอกใหม่ใช่หรือไม่?')) {
+        clearDraftStorage();
+        window.location.reload();
+      }
+    }
+
+    // บันทึกทันทีเมื่อกำลังจะปิดแท็บหรือสลับแอปบนมือถือ
+    window.addEventListener('beforeunload', () => {
+      if (!isSubmitting) saveDraftNow();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && !isSubmitting) {
+        saveDraftNow();
+      }
+    });
+
+    // ตรวจสอบความครบถ้วนของข้อมูลในส่วนที่ 1 และส่วนที่ 2
+    function validateStep1() {
+      const partNo = document.getElementById('partNo').value.trim();
+      const partName = document.getElementById('partName').value.trim();
+      const model = document.getElementById('model').value.trim();
+      const issueDate = document.getElementById('issueDate').value.trim();
+      const makerName = document.getElementById('makerName').value.trim();
+      const customer = document.getElementById('customer').value.trim();
+      const problemDetail = document.getElementById('problemDetail').value.trim();
+      const imgIssue = getImgSrcById('previewImg_problemPhoto');
+
+      if (!partNo || !partName || !model || !issueDate || !makerName || !customer || !problemDetail || !imgIssue) {
+        alert('กรุณากรอกข้อมูลและแนบรูปภาพในส่วนที่ 1 ให้ครบถ้วนก่อนดำเนินการต่อ');
+        return false;
+      }
+      return true;
+    }
+
+    function validateStep2() {
+      const rows = document.querySelectorAll('#processRowsContainer .process-row');
+      if (rows.length === 0) {
+        alert('กรุณากรอกข้อมูลการตรวจสอบ Stock ในส่วนที่ 2 ให้ครบถ้วนก่อนดำเนินการต่อ');
+        return false;
+      }
+      for (let i = 0; i < rows.length; i++) {
+        const name = rows[i].querySelector('.proc-name')?.value.trim();
+        const total = rows[i].querySelector('.proc-total')?.value.trim();
+        const ok = rows[i].querySelector('.proc-ok')?.value.trim();
+        const ng = rows[i].querySelector('.proc-ng')?.value.trim();
+        if (!name || total === '' || ok === '' || ng === '') {
+          alert('กรุณากรอกข้อมูลการตรวจสอบ Stock ในส่วนที่ 2 ให้ครบถ้วนก่อนดำเนินการต่อ');
+          return false;
+        }
+      }
+      return true;
+    }
 
     // ฟังก์ชันแปลงวันที่ YYYY-MM-DD -> DD/MM/YYYY (เช่น 2026-12-14 -> 14/12/2026)
     function formatToDDMMYYYY(isoDateStr) {
@@ -514,7 +782,7 @@
     // =========================================================================
     let processCounter = 0;
 
-    function addProcessRow(defaultName = '', totalVal = '', okVal = '', ngVal = '') {
+    function addProcessRow(defaultName = '', totalVal = '', okVal = '', ngVal = '', skipSave = false) {
       processCounter += 1;
       const container = document.getElementById('processRowsContainer');
       const rowIndex = container.children.length + 1;
@@ -527,7 +795,7 @@
           <div class="flex items-center gap-2 flex-1 min-w-0">
             <span class="proc-badge inline-flex items-center justify-center w-5 h-5 rounded-md bg-slate-200 text-slate-700 text-[11px] font-bold shrink-0">#${rowIndex}</span>
             <input type="text" class="proc-name text-xs font-bold text-slate-800 bg-transparent border-b border-slate-300 focus:border-brand-700 focus:outline-none w-full max-w-[200px]"
-              value="${nameText}" placeholder="ชื่อ Process" />
+              value="${nameText}" placeholder="ชื่อ Process" oninput="scheduleAutoSave()" />
           </div>
           <button type="button" onclick="removeProcessRow(this)" title="ลบรายการนี้"
             class="remove-proc-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0">
@@ -537,19 +805,19 @@
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-[11px] text-slate-500 mb-0.5">Total</label>
+            <label class="block text-[11px] text-slate-500 mb-0.5">Total <span class="text-rose-500">*</span></label>
             <input type="number" min="0" class="proc-total w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium"
-              value="${totalVal}" oninput="recalcStock()" placeholder="0" />
+              value="${totalVal}" oninput="recalcStock(); scheduleAutoSave();" placeholder="0" />
           </div>
           <div>
-            <label class="block text-[11px] text-emerald-700 mb-0.5">OK</label>
+            <label class="block text-[11px] text-emerald-700 mb-0.5">OK <span class="text-rose-500">*</span></label>
             <input type="number" min="0" class="proc-ok w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium"
-              value="${okVal}" oninput="recalcStock()" placeholder="0" />
+              value="${okVal}" oninput="recalcStock(); scheduleAutoSave();" placeholder="0" />
           </div>
           <div>
-            <label class="block text-[11px] text-rose-700 mb-0.5">NG</label>
+            <label class="block text-[11px] text-rose-700 mb-0.5">NG <span class="text-rose-500">*</span></label>
             <input type="number" min="0" class="proc-ng w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium"
-              value="${ngVal}" oninput="recalcStock()" placeholder="0" />
+              value="${ngVal}" oninput="recalcStock(); scheduleAutoSave();" placeholder="0" />
           </div>
         </div>
       `;
@@ -557,6 +825,7 @@
       renumberProcessRows();
       recalcStock();
       lucide.createIcons();
+      if (!skipSave) scheduleAutoSave();
     }
 
     function removeProcessRow(btn) {
@@ -568,6 +837,7 @@
       btn.closest('.process-row').remove();
       renumberProcessRows();
       recalcStock();
+      scheduleAutoSave();
     }
 
     function renumberProcessRows() {
@@ -600,10 +870,11 @@
     // =========================================================================
     // Dynamic Rows: ข้อ 4 การดำเนินการแก้ไข (Corrective Action Add/Remove)
     // =========================================================================
-    function addActionRow(topic = '', action = '', responsible = '', dateIso = '') {
+    function addActionRow(topic = '', action = '', responsible = '', dateIso = '', formattedDateOverride = '', skipSave = false) {
       const container = document.getElementById('actionRowsContainer');
       const idx = container.children.length + 1;
       const defaultDate = dateIso || getTodayISO();
+      const displayDateVal = formattedDateOverride || formatToDDMMYYYY(defaultDate);
 
       const card = document.createElement('div');
       card.className = 'action-row rounded-2xl border border-slate-200 p-4 bg-slate-50/60 space-y-3';
@@ -620,30 +891,30 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">หัวข้อการแก้ไข</label>
             <input type="text" class="act-topic w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-700"
-              value="${topic}" placeholder="ระบุหัวข้อปัญหาที่ต้องแก้ไข..." />
+              value="${topic}" placeholder="ระบุหัวข้อปัญหาที่ต้องแก้ไข..." oninput="scheduleAutoSave()" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">การดำเนินการแก้ไข (Corrective Action)</label>
             <input type="text" class="act-detail w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-700"
-              value="${action}" placeholder="ระบุวิธีการแก้ไข..." />
+              value="${action}" placeholder="ระบุวิธีการแก้ไข..." oninput="scheduleAutoSave()" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">ผู้รับผิดชอบ (Responsible)</label>
             <input type="text" class="act-resp w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-700"
-              value="${responsible}" placeholder="ระบุชื่อผู้รับผิดชอบ / แผนก" />
+              value="${responsible}" placeholder="ระบุชื่อผู้รับผิดชอบ / แผนก" oninput="scheduleAutoSave()" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-700 mb-1">วันที่ดำเนินการ (Date)</label>
             <div class="relative flex items-center">
               <input type="text" class="act-date w-full rounded-xl border border-slate-300 bg-white pl-3 pr-10 py-2 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-700"
                 inputmode="numeric" maxlength="10" placeholder="14/12/2026"
-                value="${formatToDDMMYYYY(defaultDate)}" oninput="formatIssueDateInput(this)" />
+                value="${displayDateVal}" oninput="formatIssueDateInput(this); scheduleAutoSave();" />
               <button type="button" onclick="openActionDatePicker(this)" title="เลือกวันที่จากปฏิทิน"
                 class="absolute right-2.5 text-slate-500 hover:text-brand-700 p-1 cursor-pointer">
                 <i data-lucide="calendar" class="w-4 h-4"></i>
               </button>
               <input type="date" class="act-date-picker sr-only" tabindex="-1"
-                value="${defaultDate}" onchange="syncActionDateFromPicker(this)" />
+                value="${defaultDate}" onchange="syncActionDateFromPicker(this); scheduleAutoSave();" />
             </div>
           </div>
         </div>
@@ -651,6 +922,7 @@
       container.appendChild(card);
       renumberActionRows();
       lucide.createIcons();
+      if (!skipSave) scheduleAutoSave();
     }
 
     function openActionDatePicker(btnEl) {
@@ -679,6 +951,7 @@
       }
       btn.closest('.action-row').remove();
       renumberActionRows();
+      scheduleAutoSave();
     }
 
     function renumberActionRows() {
@@ -706,16 +979,20 @@
         issueDateEl.value = formatToDDMMYYYY(todayIso);
       }
 
-      // เริ่มต้นมี 1 Process และ 1 หัวข้อการแก้ไข (กด + เพิ่ม/ลบ ได้เอง)
-      addProcessRow('Process 1');
-      addActionRow();
+      // เริ่มต้นมี 1 Process และ 1 หัวข้อการแก้ไข (skipSave เพื่อไม่ให้ทับข้อมูลร่างเก่าก่อนกู้คืน)
+      addProcessRow('Process 1', '', '', '', true);
+      addActionRow('', '', '', '', '', true);
+
+      // กู้คืนข้อมูลจาก Auto Save หากเคยพิมพ์ค้างไว้และเผลอปิดหน้าจอ
+      restoreDraftIfExists();
 
       // โหลดเลขที่เอกสาร Auto Run (QA-2026-0000 เป็นต้นไป)
       fetchNextDocNo();
       lucide.createIcons();
     });
 
-    function goToStep(step) {
+    function setActiveStepVisual(step) {
+      currentStep = step;
       [1, 2, 3].forEach((n) => {
         const sec = document.getElementById(`section${n}`);
         const pill = document.getElementById(`pill-${n}`);
@@ -729,6 +1006,17 @@
           }
         }
       });
+    }
+
+    function goToStep(step) {
+      // บังคับตรวจสอบข้อมูลเมื่อกดเดินหน้าไป Step 2 หรือ Step 3 (ทั้งปุ่มถัดไปและแถบ Stepper ด้านบน)
+      if (step > currentStep) {
+        if (step >= 2 && !validateStep1()) return;
+        if (step >= 3 && !validateStep2()) return;
+      }
+
+      setActiveStepVisual(step);
+      scheduleAutoSave();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -758,6 +1046,7 @@
           const compressedBase64 = canvas.toDataURL('image/jpeg', 0.78);
           previewEl.src = compressedBase64;
           previewEl.classList.remove('hidden');
+          saveDraftNow();
         };
         img.src = event.target.result;
       };
@@ -774,6 +1063,7 @@
         previewEl.classList.add('hidden');
       }
       if (nameEl) nameEl.textContent = 'ยังไม่ได้เลือกรูปภาพ';
+      saveDraftNow();
     }
 
     function getImgSrcById(imgId) {
@@ -797,11 +1087,35 @@
     function handleFormSubmit(e) {
       e.preventDefault();
 
+      // ตรวจสอบอีกครั้งก่อนส่งข้อมูลจริง (ต้องกดปุ่ม Submit และกรอกส่วนที่ 1 & 2 ครบ)
+      if (!e.submitter || e.submitter.id !== 'submitBtn') {
+        return;
+      }
+      if (!validateStep1()) {
+        goToStep(1);
+        return;
+      }
+      if (!validateStep2()) {
+        goToStep(2);
+        return;
+      }
+
+      if (isSubmitting) return;
+      isSubmitting = true;
+
+      const submitBtn = document.getElementById('submitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+        submitBtn.innerHTML = '<span>กำลังส่งข้อมูล...</span>';
+      }
+
       const verifyText = document.getElementById('verificationDetail').value || '-';
       const docDateFormatted = document.getElementById('docDateDisplay').value || formatToDDMMYYYY(getTodayISO());
       const issueDateRaw = document.getElementById('issueDate').value.trim();
       const issueDateFormatted = issueDateRaw ? formatToDDMMYYYY(issueDateRaw) : '-';
       const currentDocNo = document.getElementById('docNo').value || `QA-${new Date().getFullYear()}-0000`;
+      const makerNameVal = document.getElementById('makerName').value.trim() || '-';
 
       const processes = [];
       document.querySelectorAll('#processRowsContainer .process-row').forEach((row, idx) => {
@@ -827,12 +1141,14 @@
       const data = {
         docDate: docDateFormatted,
         docNo: currentDocNo,
-        partNo: document.getElementById('partNo').value || '-',
-        partName: document.getElementById('partName').value || '-',
-        model: document.getElementById('model').value || '-',
+        partNo: document.getElementById('partNo').value.trim() || '-',
+        partName: document.getElementById('partName').value.trim() || '-',
+        model: document.getElementById('model').value.trim() || '-',
         issueDate: issueDateFormatted,
-        customer: document.getElementById('customer').value || '-',
-        problemDetail: document.getElementById('problemDetail').value || '-',
+        makerName: makerNameVal,
+        maker: makerNameVal,
+        customer: document.getElementById('customer').value.trim() || '-',
+        problemDetail: document.getElementById('problemDetail').value.trim() || '-',
         verificationDetail: verifyText,
         verifyDetail: verifyText,
         sumTotal: document.getElementById('sumTotal').textContent,
@@ -850,23 +1166,31 @@
 
       sendToGoogleSheet(data)
         .then(() => {
-          showToast('ส่งข้อมูลเข้า Google Sheet เรียบร้อยแล้ว');
-          // อัปเดตลำดับเลขเอกสารในเครื่องสำรองและดึงเลขถัดไป
+          // ล้างแบบร่างที่ Auto Save ไว้ เพื่อไม่ให้ค้างหลังส่งสำเร็จ
+          clearDraftStorage();
+
+          // อัปเดตลำดับเลขเอกสารในเครื่องสำรอง
           const match = currentDocNo.match(/^QA-(\d{4})-(\d+)$/);
           if (match) {
             const yr = match[1];
             const nextNum = parseInt(match[2], 10) + 1;
             localStorage.setItem(`qa_doc_seq_${yr}`, String(nextNum));
           }
-          setTimeout(() => fetchNextDocNo(), 1500);
+
+          alert('ส่งข้อมูลเข้า Google Sheet เรียบร้อยแล้ว');
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          window.location.reload();
         })
         .catch(() => {
+          isSubmitting = false;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            submitBtn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i><span>ส่งข้อมูล (Submit)</span>';
+            lucide.createIcons();
+          }
           showToast('ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบลิงก์ Apps Script');
         });
-
-      renderSummaryModal(data);
-      document.getElementById('resultModal').classList.remove('hidden');
-      lucide.createIcons();
     }
 
     function renderSummaryModal(data) {
@@ -892,8 +1216,9 @@
           <div><strong>Part No:</strong> ${data.partNo}</div>
           <div><strong>Model:</strong> ${data.model}</div>
           <div><strong>Part Name:</strong> ${data.partName}</div>
+          <div><strong>Maker:</strong> ${data.makerName}</div>
           <div><strong>Customer:</strong> ${data.customer}</div>
-          <div class="col-span-2"><strong>วันที่เกิดปัญหา:</strong> ${data.issueDate}</div>
+          <div><strong>วันที่เกิดปัญหา:</strong> ${data.issueDate}</div>
         </div>
         <div><strong>รายละเอียดปัญหา:</strong> ${data.problemDetail}</div>
         <div><strong>ผลการยืนยันปัญหา:</strong> ${data.verifyDetail}</div>
@@ -913,27 +1238,6 @@
           Identify Tag (${data.imgTagId ? 'มีรูป' : 'ไม่มี'})
         </div>
       `;
-    }
-
-    function fillSampleData() {
-      document.getElementById('partNo').value = '71101-TLA-A000';
-      document.getElementById('partName').value = 'FRONT BUMPER BEAM';
-      document.getElementById('model').value = 'CR-V 2026';
-      document.getElementById('customer').value = 'Honda';
-      document.getElementById('problemDetail').value = 'พบครีบพลาสติก (Burr) บริเวณขอบคลิปยึดด้านซ้าย';
-      document.getElementById('verificationDetail').value = 'ตรวจสอบ Stock หน้างานและคัดแยกเรียบร้อย พร้อมติดป้าย Identify Part และ Tag';
-
-      const procContainer = document.getElementById('processRowsContainer');
-      procContainer.innerHTML = '';
-      addProcessRow('Process 1 (Injection)', 120, 115, 5);
-      addProcessRow('Process 2 (Trimming)', 80, 80, 0);
-
-      const actContainer = document.getElementById('actionRowsContainer');
-      actContainer.innerHTML = '';
-      addActionRow('คัดแยกงาน NG ออกจากไลน์ผลิต', '100% Sorting Stock และติดป้าย Identify', 'ฝ่ายผลิต / QC Maker', getTodayISO());
-      addActionRow('ปรับแต่งใบมีดตัดครีบ (Trimming)', 'เปลี่ยนใบมีดใหม่และตรวจสอบทุก 1 ชม.', 'ฝ่ายซ่อมบำรุง / Eng', getTodayISO());
-
-      showToast('กรอกข้อมูลตัวอย่างเรียบร้อยแล้ว (เลขเอกสารและวันที่คงค่า Auto)');
     }
 
     function openQrModal() {
