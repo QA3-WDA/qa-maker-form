@@ -102,7 +102,9 @@
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-amber-900">
         <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
         <p class="text-xs leading-relaxed">
-          <strong>หมายเหตุ:</strong> หลังจากได้รับเอกสารจากทาง QA ต้องใส่รายละเอียดให้ครบแล้วส่งกลับทางแผนก QA <strong>ภายในวันที่แจ้งปัญหา</strong> (ระบบจะบันทึกข้อมูลที่พิมพ์ค้างไว้ให้อัตโนมัติหากเผลอปิดหน้าจอ)
+          <strong>หมายเหตุ:</strong> หลังจากได้รับเอกสารจากทาง QA ต้องใส่รายละเอียดให้ครบแล้วส่งกลับทางแผนก QA <span>ภายในวันที่แจ้งปัญหา</span> 
+          <br>
+          <span>(ระบบจะบันทึกข้อมูลที่พิมพ์ค้างไว้ให้อัตโนมัติหากเผลอปิดหน้าจอ)</span>
         </p>
       </div>
 
@@ -453,7 +455,7 @@
     // =========================================================================
     // ตั้งค่า URL ของ Google Apps Script Web App
     // =========================================================================
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyht7p1p7ZzRirxz-15dkzvOILycWX--LOU5y34MsszQA7pnrWSrNIpvrlJIAz_Gmdn/exec';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxiRlSPrPsx_7TU3zJ1I0Zq9q3Yy7VDxsw5VHjktMDiVrCnEkN7QnV6qpbX_4DsasRP/exec';
     const DRAFT_STORAGE_KEY = 'qa_firstly_action_draft_v1';
 
     let currentStep = 1;
@@ -499,7 +501,8 @@
             name: row.querySelector('.proc-name')?.value ?? `Process ${idx + 1}`,
             total: row.querySelector('.proc-total')?.value ?? '',
             ok: row.querySelector('.proc-ok')?.value ?? '',
-            ng: row.querySelector('.proc-ng')?.value ?? ''
+            ng: row.querySelector('.proc-ng')?.value ?? '',
+            pic: row.querySelector('.proc-pic')?.value ?? ''
           });
         });
 
@@ -549,7 +552,6 @@
         localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
         updateAutoSaveStatus(`บันทึกอัตโนมัติ ${draft.savedAt}`);
       } catch (err) {
-        // กรณีรูปภาพใหญ่เกินพื้นที่ localStorage ให้บันทึกเฉพาะข้อความและรูปที่พอเก็บได้
         try {
           const fallbackDraft = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '{}');
           fallbackDraft.partNo = document.getElementById('partNo')?.value ?? '';
@@ -584,6 +586,7 @@
           (draft.customer && draft.customer.trim() !== '') ||
           (draft.problemDetail && draft.problemDetail.trim() !== '') ||
           (draft.verificationDetail && draft.verificationDetail.trim() !== '') ||
+          (Array.isArray(draft.processes) && draft.processes.some((p) => (p.total || p.ok || p.ng || p.pic))) ||
           (draft.images && Object.values(draft.images).some((im) => im && im.src));
 
         if (!hasAnyContent) return false;
@@ -601,7 +604,7 @@
           const procContainer = document.getElementById('processRowsContainer');
           procContainer.innerHTML = '';
           draft.processes.forEach((p) => {
-            addProcessRow(p.name || '', p.total ?? '', p.ok ?? '', p.ng ?? '', true);
+            addProcessRow(p.name || '', p.total ?? '', p.ok ?? '', p.ng ?? '', p.pic ?? '', true);
           });
         }
 
@@ -660,7 +663,6 @@
       }
     }
 
-    // บันทึกทันทีเมื่อกำลังจะปิดแท็บหรือสลับแอปบนมือถือ
     window.addEventListener('beforeunload', () => {
       if (!isSubmitting) saveDraftNow();
     });
@@ -699,15 +701,16 @@
         const total = rows[i].querySelector('.proc-total')?.value.trim();
         const ok = rows[i].querySelector('.proc-ok')?.value.trim();
         const ng = rows[i].querySelector('.proc-ng')?.value.trim();
-        if (!name || total === '' || ok === '' || ng === '') {
-          alert('กรุณากรอกข้อมูลการตรวจสอบ Stock ในส่วนที่ 2 ให้ครบถ้วนก่อนดำเนินการต่อ');
+        const pic = rows[i].querySelector('.proc-pic')?.value.trim();
+        if (!name || total === '' || ok === '' || ng === '' || !pic) {
+          alert('กรุณากรอกข้อมูลการตรวจสอบ Stock และชื่อผู้รับผิดชอบดูแล Stock ในส่วนที่ 2 ให้ครบถ้วนก่อนดำเนินการต่อ');
           return false;
         }
       }
       return true;
     }
 
-    // ฟังก์ชันแปลงวันที่ YYYY-MM-DD -> DD/MM/YYYY (เช่น 2026-12-14 -> 14/12/2026)
+    // ฟังก์ชันแปลงวันที่ YYYY-MM-DD -> DD/MM/YYYY
     function formatToDDMMYYYY(isoDateStr) {
       if (!isoDateStr || !isoDateStr.includes('-')) return isoDateStr || '';
       const [y, m, d] = isoDateStr.split('-');
@@ -778,11 +781,11 @@
     }
 
     // =========================================================================
-    // Dynamic Rows: ส่วนที่ 2 (STOCK Process Add/Remove)
+    // Dynamic Rows: ส่วนที่ 2 (STOCK Process Add/Remove + ผู้รับผิดชอบดูแล Stock)
     // =========================================================================
     let processCounter = 0;
 
-    function addProcessRow(defaultName = '', totalVal = '', okVal = '', ngVal = '', skipSave = false) {
+    function addProcessRow(defaultName = '', totalVal = '', okVal = '', ngVal = '', picVal = '', skipSave = false) {
       processCounter += 1;
       const container = document.getElementById('processRowsContainer');
       const rowIndex = container.children.length + 1;
@@ -803,21 +806,26 @@
             <span>ลบ</span>
           </button>
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div>
             <label class="block text-[11px] text-slate-500 mb-0.5">Total <span class="text-rose-500">*</span></label>
-            <input type="number" min="0" class="proc-total w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium"
+            <input type="number" min="0" class="proc-total w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-brand-700"
               value="${totalVal}" oninput="recalcStock(); scheduleAutoSave();" placeholder="0" />
           </div>
           <div>
             <label class="block text-[11px] text-emerald-700 mb-0.5">OK <span class="text-rose-500">*</span></label>
-            <input type="number" min="0" class="proc-ok w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium"
+            <input type="number" min="0" class="proc-ok w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-brand-700"
               value="${okVal}" oninput="recalcStock(); scheduleAutoSave();" placeholder="0" />
           </div>
           <div>
             <label class="block text-[11px] text-rose-700 mb-0.5">NG <span class="text-rose-500">*</span></label>
-            <input type="number" min="0" class="proc-ng w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium"
+            <input type="number" min="0" class="proc-ng w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-right font-medium focus:outline-none focus:ring-2 focus:ring-brand-700"
               value="${ngVal}" oninput="recalcStock(); scheduleAutoSave();" placeholder="0" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-brand-900 mb-0.5 truncate" title="ผู้รับผิดชอบดูแล Stock">ผู้รับผิดชอบในการตรวจ Stock <span class="text-rose-500">*</span></label>
+            <input type="text" class="proc-pic w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-700"
+              value="${picVal}" oninput="scheduleAutoSave()" placeholder="ระบุชื่อผู้ดูแล" />
           </div>
         </div>
       `;
@@ -980,7 +988,7 @@
       }
 
       // เริ่มต้นมี 1 Process และ 1 หัวข้อการแก้ไข (skipSave เพื่อไม่ให้ทับข้อมูลร่างเก่าก่อนกู้คืน)
-      addProcessRow('Process 1', '', '', '', true);
+      addProcessRow('Process 1', '', '', '', '', true);
       addActionRow('', '', '', '', '', true);
 
       // กู้คืนข้อมูลจาก Auto Save หากเคยพิมพ์ค้างไว้และเผลอปิดหน้าจอ
@@ -1009,7 +1017,6 @@
     }
 
     function goToStep(step) {
-      // บังคับตรวจสอบข้อมูลเมื่อกดเดินหน้าไป Step 2 หรือ Step 3 (ทั้งปุ่มถัดไปและแถบ Stepper ด้านบน)
       if (step > currentStep) {
         if (step >= 2 && !validateStep1()) return;
         if (step >= 3 && !validateStep2()) return;
@@ -1087,7 +1094,6 @@
     function handleFormSubmit(e) {
       e.preventDefault();
 
-      // ตรวจสอบอีกครั้งก่อนส่งข้อมูลจริง (ต้องกดปุ่ม Submit และกรอกส่วนที่ 1 & 2 ครบ)
       if (!e.submitter || e.submitter.id !== 'submitBtn') {
         return;
       }
@@ -1120,10 +1126,11 @@
       const processes = [];
       document.querySelectorAll('#processRowsContainer .process-row').forEach((row, idx) => {
         processes.push({
-          name: row.querySelector('.proc-name')?.value || `Process ${idx + 1}`,
+          name: row.querySelector('.proc-name')?.value.trim() || `Process ${idx + 1}`,
           total: row.querySelector('.proc-total')?.value || '0',
           ok: row.querySelector('.proc-ok')?.value || '0',
-          ng: row.querySelector('.proc-ng')?.value || '0'
+          ng: row.querySelector('.proc-ng')?.value || '0',
+          responsible: row.querySelector('.proc-pic')?.value.trim() || '-'
         });
       });
 
@@ -1166,10 +1173,8 @@
 
       sendToGoogleSheet(data)
         .then(() => {
-          // ล้างแบบร่างที่ Auto Save ไว้ เพื่อไม่ให้ค้างหลังส่งสำเร็จ
           clearDraftStorage();
 
-          // อัปเดตลำดับเลขเอกสารในเครื่องสำรอง
           const match = currentDocNo.match(/^QA-(\d{4})-(\d+)$/);
           if (match) {
             const yr = match[1];
@@ -1191,53 +1196,6 @@
           }
           showToast('ส่งข้อมูลไม่สำเร็จ กรุณาตรวจสอบลิงก์ Apps Script');
         });
-    }
-
-    function renderSummaryModal(data) {
-      const body = document.getElementById('resultModalBody');
-      const procHtml = data.processes.map((p) =>
-        `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0">
-          <span class="font-medium">${p.name}</span>
-          <span>Total: <strong>${p.total}</strong> | OK: <strong class="text-emerald-700">${p.ok}</strong> | NG: <strong class="text-rose-700">${p.ng}</strong></span>
-        </div>`
-      ).join('');
-
-      const actHtml = data.correctiveActions.map((a, i) =>
-        `<div class="py-1.5 border-b border-slate-100 last:border-0">
-          <div class="font-semibold text-brand-900">${i + 1}. ${a.topic}</div>
-          <div>แก้ไข: ${a.action} | ผู้รับผิดชอบ: <strong>${a.responsible}</strong> | วันที่: ${a.date}</div>
-        </div>`
-      ).join('');
-
-      body.innerHTML = `
-        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div><strong>Date:</strong> ${data.docDate}</div>
-          <div><strong>No.:</strong> <span class="text-brand-900 font-bold">${data.docNo}</span></div>
-          <div><strong>Part No:</strong> ${data.partNo}</div>
-          <div><strong>Model:</strong> ${data.model}</div>
-          <div><strong>Part Name:</strong> ${data.partName}</div>
-          <div><strong>Maker:</strong> ${data.makerName}</div>
-          <div><strong>Customer:</strong> ${data.customer}</div>
-          <div><strong>วันที่เกิดปัญหา:</strong> ${data.issueDate}</div>
-        </div>
-        <div><strong>รายละเอียดปัญหา:</strong> ${data.problemDetail}</div>
-        <div><strong>ผลการยืนยันปัญหา:</strong> ${data.verifyDetail}</div>
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div class="font-bold mb-1">สรุปผลการตรวจ Stock (รวม Total: ${data.sumTotal}, OK: ${data.sumOk}, NG: ${data.sumNg})</div>
-          ${procHtml}
-        </div>
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-          <div class="font-bold mb-1">การดำเนินการแก้ไข (${data.correctiveActions.length} หัวข้อ)</div>
-          ${actHtml}
-        </div>
-        <div class="text-[11px] text-slate-500">
-          แนบรูปภาพ:
-          ปัญหา (${data.imgIssue ? 'มีรูป' : 'ไม่มี'}),
-          ยืนยัน (${data.imgVerify ? 'มีรูป' : 'ไม่มี'}),
-          Identify Part (${data.imgPartId ? 'มีรูป' : 'ไม่มี'}),
-          Identify Tag (${data.imgTagId ? 'มีรูป' : 'ไม่มี'})
-        </div>
-      `;
     }
 
     function openQrModal() {
